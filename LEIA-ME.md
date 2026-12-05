@@ -74,5 +74,20 @@ Abra **http://localhost:3000** e entre com o e-mail e a senha do passo 2.4.
 
 > A câmera do celular só funciona no site publicado (https). Em `localhost`, só no próprio computador. Por isso o botão **Celular** só funciona de verdade depois da Parte 4.
 
+## Imprimir o comprovante sem pedir confirmação
+
+Ao finalizar cada venda o sistema manda o comprovante para a **impressora padrão do Windows**. Por segurança, o navegador sempre mostra a janela "Imprimir" antes, a menos que seja aberto com uma opção especial. Faça uma vez só:
+
+1. Instale a impressora térmica (58 mm) e deixe ela como **padrão**: Configurações → Bluetooth e dispositivos → Impressoras → clique nela → **Definir como padrão**. Desligue "Permitir que o Windows gerencie minha impressora padrão".
+2. Nas preferências da impressora, escolha o papel **58 mm** (ou "Roll Paper 58 x 297 mm") e margens mínimas.
+3. Crie um atalho na Área de Trabalho: botão direito → Novo → Atalho, e cole (Chrome):
+   ```
+   "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing --user-data-dir="C:\PDV-Chrome" https://ENDERECO-DO-SISTEMA/venda
+   ```
+   (Edge: troque o começo por `"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"`.) Troque o endereço pelo do sistema (`http://localhost:3000/venda` enquanto roda no computador).
+4. **Abra o sistema sempre por esse atalho.** Na primeira vez faça login. Se o Chrome já estiver aberto de outro jeito, a opção não vale: o `--user-data-dir` acima evita isso abrindo uma janela separada só para o caixa.
+
+Se a primeira impressão sair com margem ou letra errada: feche o Chrome do caixa, abra uma cópia do atalho **sem** o `--kiosk-printing` (mantendo o `--user-data-dir`), aperte **Reimprimir comprovante** e na janela escolha a impressora térmica, "Margens: Nenhuma" e "Escala: Padrão". O Chrome guarda essas escolhas e passa a usá-las no atalho normal. O botão **Reimprimir comprovante** aparece no quadro verde depois de cada venda.
+
 ## Parte 4: publicar na internet (Vercel), quando quiser
 Este passo fica para depois. Quando chegar a hora, eu te passo o passo a passo (GitHub + Vercel + chaves).

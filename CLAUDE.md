@@ -62,4 +62,9 @@ Sistema web de PDV, estoque e reposição para uma loja. Responder sempre em por
 - Banco em `supabase/02_leitor_celular.sql` (roda depois do 01). Só o hash do token fica no banco; o token vai no `#` da URL. Anon só executa `conectar_leitor`, `enviar_leitura` e `desconectar_leitor`. QR novo, desconectar ou fechar o caixa (gatilho) revogam o token. Limite de 20 leituras em 10s. Testado em PGlite.
 - Decidido: 1 celular por vez; cada leitura = quantidade 1; só funciona com caixa aberto.
 - Só dá para testar de verdade com o site publicado (https). Se a Venda não estiver aberta no notebook, a leitura se perde; em duas abas, entra nas duas.
+## Comprovante (05/12/2026)
+- Ao concluir a venda imprime comprovante não fiscal de 32 colunas (bobina 58 mm; cada item em 2 linhas: nome e "qtd x un  total"), em `src/lib/comprovante.ts` (iframe oculto + `print()`); botão "Reimprimir comprovante" na Venda. Sem mudança no banco.
+- Impressão sem diálogo depende do Chrome/Edge aberto com `--kiosk-printing` (passo a passo no `LEIA-ME.md`); não há como pular o diálogo só pelo site.
+- Não testado: na máquina do desenvolvimento não havia Node instalado.
+
 - Pendente do pedido anterior (interrompido pelo usuário): aba de vendas do dia com exclusão por senha e forma de pagamento "Nota". Não retomar sem ele pedir.

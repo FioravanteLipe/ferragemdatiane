@@ -8,6 +8,7 @@ import {
   Loader2,
   Minus,
   Plus,
+  Printer,
   QrCode,
   ScanBarcode,
   ShoppingCart,
@@ -21,6 +22,7 @@ import { useAvisos } from "@/components/Avisos";
 import { ConectarCelular, useLeitorCelular } from "@/components/ConectarCelular";
 import { LeitorCamera } from "@/components/LeitorCamera";
 import { Modal } from "@/components/Modal";
+import { imprimirComprovante, type DadosComprovante } from "@/lib/comprovante";
 import { brl, centavos, FORMAS_PAGAMENTO, lerValor, type FormaPagamento } from "@/lib/formato";
 import { mensagemErro, supabase } from "@/lib/supabase";
 import { avisarEstoqueAlterado, CAMPOS_PRODUTO, type Produto } from "@/lib/tipos";
@@ -34,7 +36,7 @@ type ItemCarrinho = {
   quantidade: number;
 };
 
-type VendaConcluida = { numero: number; total: number; troco: number; forma: FormaPagamento };
+type VendaConcluida = { numero: number; total: number; troco: number; forma: FormaPagamento; comprovante: DadosComprovante };
 
 const CHAVE_CARRINHO = "pdv-carrinho";
 const ICONES_PAGAMENTO = { dinheiro: Banknote, pix: QrCode, debito: CreditCard, credito: CreditCard };
@@ -216,6 +218,7 @@ export default function Venda() {
     setPagando(false);
     avisarEstoqueAlterado();
     avisar(`Venda nº ${v.numero} concluída!`);
+    imprimirComprovante(v.comprovante);
     focarBusca();
   }
 
@@ -380,6 +383,9 @@ export default function Venda() {
             {ultimaVenda.troco > 0 && (
               <p className="num mt-2 font-display text-3xl font-bold">Troco: {brl(ultimaVenda.troco)}</p>
             )}
+            <button onClick={() => imprimirComprovante(ultimaVenda.comprovante)} className="btn-claro mt-3 px-3 py-1.5">
+              <Printer className="size-4" /> Reimprimir comprovante
+            </button>
           </div>
         )}
       </aside>
@@ -462,12 +468,37 @@ function Pagamento({
       p_forma_pagamento: forma,
       p_valor_recebido: forma === "dinheiro" ? (recebido ?? total) : null,
     });
-    setSalvando(false);
     if (error) {
+      setSalvando(false);
       if (error.message.includes("caixa está fechado")) aoCaixaFechado();
       return avisar(mensagemErro(error), "erro");
     }
-    aoConcluir({ numero: data.numero, total: Number(data.total), troco: Number(data.troco), forma });
+
+    // Busca o que ficou gravado (preço do cadastro, data do servidor) para o comprovante.
+    const { data: gravada } = await supabase()
+      .from("vendas")
+      .select("criado_em, valor_recebido, itens_venda(produto_id, nome_produto, quantidade, preco_unitario)")
+      .eq("id", data.id)
+      .maybeSingle();
+    setSalvando(false);
+
+    type ItemGravado = { produto_id: string | null; nome_produto: string; quantidade: number; preco_unitario: number };
+    const ordem = (id: string | null) => itens.findIndex((i) => i.produto_id === id);
+    const itensGravados = ((gravada?.itens_venda ?? []) as ItemGravado[])
+      .slice()
+      .sort((a, b) => ordem(a.produto_id) - ordem(b.produto_id))
+      .map((i) => ({ nome: i.nome_produto, quantidade: i.quantidade, preco: Number(i.preco_unitario) }));
+
+    const comprovante: DadosComprovante = {
+      numero: data.numero,
+      data: gravada ? new Date(gravada.criado_em) : new Date(),
+      itens: itensGravados.length ? itensGravados : itens.map((i) => ({ nome: i.nome, quantidade: i.quantidade, preco: i.preco })),
+      total: Number(data.total),
+      forma,
+      recebido: forma === "dinheiro" ? Number(gravada?.valor_recebido ?? recebido ?? data.total) : null,
+      troco: Number(data.troco),
+    };
+    aoConcluir({ numero: data.numero, total: Number(data.total), troco: Number(data.troco), forma, comprovante });
   }
 
   // Atalhos: 1-4 escolhem a forma de pagamento, Enter confirma.
